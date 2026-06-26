@@ -280,3 +280,61 @@ def Dropout_PhysicalEphemerisSignal(
                 return delay
 
     return Dropout_PhysicalEphemerisSignal
+
+
+@signal_base.function
+def dropout_cw_delay_circ(toas, pos, pdist,
+                          cos_gwtheta=0, gwphi=0,
+                          cos_inc=0, log10_mc=9,
+                          log10_fgw=-8,
+                          log10_dist=None,
+                          log10_h=None,
+                          phase0=0, psi=0,
+                          psrTerm=False,
+                          p_dist=1, p_phase=None,
+                          evolve=False, phase_approx=False,
+                          check=False, tref=0,
+                          dropout_psr='all',
+                          k_drop=None,
+                          k_threshold=0.5):
+    """
+    Dropout continuous wave signal for a circular binary. 
+    Switches the deterministic signal from a circular binary on or off 
+    in a single pulsar depending on whether k_drop exceeds k_threshold.
+    
+    :param dropout_psr: Which pulsar to use a dropout switch on. The value 'all' will use the method on all pulsars. A list of pulsar names will use the method on the defined list. A pulsar name will use it on the selected one.
+    :param k_drop: Dropout factor to drop all the signal. Give enterprise parameter object to include it to the fit.
+    :k_threshold: Threshold used for the dropout analysis
+    """
+
+    # determine whether the dropout parameter is applied to this pulsar
+    if k_drop is not None:
+        if dropout_psr == "all":
+            k_drop = k_drop
+        elif dropout_psr == name:
+            k_drop = k_drop
+        else:
+            k_drop = 1.0
+
+        # determine whether the CW signal should be turned on or off
+        # if k_drop >= k_threshold, the signal is turned on (k_switch = 1),
+        # otherwise, the signal is turned off (k_switch = 0)
+        if k_drop >= k_threshold:
+            k_switch = 1.0
+        elif k_drop < k_threshold:
+            k_switch = 0.0
+        
+    else:
+        k_switch = 1.0
+
+    return cw_res = k_switch * cw_delay(toas, pos, pdist,
+                                        cos_gwtheta=cos_gwtheta, gwphi=gwphi,
+                                        cos_inc=cos_inc, log10_mc=log10_mc,
+                                        log10_fgw=log10_fgw,
+                                        log10_dist=log10_dist,
+                                        log10_h=log10_h,
+                                        phase0=phase0, psi=psi,
+                                        psrTerm=psrTerm,
+                                        p_dist=p_dist, p_phase=p_phase,
+                                        evolve=evolve, phase_approx=phase_approx,
+                                        check=check, tref=tref)
